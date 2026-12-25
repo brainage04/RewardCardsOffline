@@ -23,6 +23,7 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.coroutines.swing)
     testImplementation(libs.junit)
+    testImplementation(libs.compose.ui.test.junit4)
 }
 
 val installerIcons by tasks.registering {

@@ -39,6 +39,7 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -83,6 +84,7 @@ fun CardsScreen(store: CardStore, device: CardDevice, onReady: () -> Unit) {
     var explainWidgets by rememberSaveable { mutableStateOf(false) }
     var importError by rememberSaveable { mutableStateOf<String?>(null) }
     var storageError by rememberSaveable { mutableStateOf<String?>(null) }
+    var unsavedImport by remember { mutableStateOf<LoyaltyCard?>(null) }
     var importing by remember { mutableStateOf(false) }
     // The chooser can outlive this process, so the card it is for is saved.
     var draft by rememberSaveable(stateSaver = draftSaver) { mutableStateOf(null) }
@@ -106,7 +108,8 @@ fun CardsScreen(store: CardStore, device: CardDevice, onReady: () -> Unit) {
             scope.launch {
                 importing = true
                 try {
-                    save(withContext(Dispatchers.IO) { readCard(target, read) })
+                    val card = withContext(Dispatchers.IO) { readCard(target, read) }
+                    if (!save(card)) unsavedImport = card
                 } catch (error: ImportException) {
                     importError = error.message
                 } finally {
@@ -121,6 +124,8 @@ fun CardsScreen(store: CardStore, device: CardDevice, onReady: () -> Unit) {
     LaunchedEffect(Unit) {
         snapshotFlow { list.layoutInfo.visibleItemsInfo.let { inView -> inView.isNotEmpty() && inView.all { it.key !is String || it.key in drawn } } }
             .first { it }
+        // The next frame composes and draws the last barcode, the one after it starts when that is done.
+        repeat(2) { withFrameNanos {} }
         onReady()
     }
 
@@ -171,7 +176,23 @@ fun CardsScreen(store: CardStore, device: CardDevice, onReady: () -> Unit) {
             onDismiss = { explainWidgets = false },
         )
     }
-    storageError?.let { MessageDialog(title = "Could not store the change", message = it, onDismiss = { storageError = null }) }
+    storageError?.let { error ->
+        val card = unsavedImport
+        fun close() {
+            storageError = null
+            unsavedImport = null
+        }
+        MessageDialog(
+            title = "Could not store the change",
+            message = error,
+            confirm = if (card != null) "Try again" else null,
+            onDismiss = ::close,
+            onConfirm = {
+                close()
+                if (card != null && !save(card)) unsavedImport = card
+            },
+        )
+    }
     importError?.let { MessageDialog(title = "Could not import barcode", message = it, onDismiss = { importError = null }) }
     if (importing) {
         AlertDialog(

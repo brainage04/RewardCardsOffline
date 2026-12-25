@@ -12,7 +12,6 @@ enum class CardPreset(
     GELATISSIMO("gelatissimo", "Gelatissimo", 0xFFE91E63.toInt());
 
     companion object {
-        /** The names that start with what was typed, or have a word that does. */
         fun suggestions(typed: String): List<String> = if (typed.isBlank()) emptyList() else entries.map { it.displayName }.filter { name ->
             name != typed && (name.startsWith(typed, ignoreCase = true) || name.split(' ').any { it.startsWith(typed, ignoreCase = true) })
         }

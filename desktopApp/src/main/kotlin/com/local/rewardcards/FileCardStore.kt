@@ -13,7 +13,7 @@ fun dataFolder(system: String, environment: Map<String, String>, home: Path): Pa
     else -> (environment["XDG_DATA_HOME"]?.takeIf { it.isNotEmpty() }?.let(Path::of) ?: home.resolve(".local/share")).resolve("rewardcards")
 }
 
-/** The cards of a computer, with the keys the Android app uses in its preferences. */
+/** Uses the keys of the Android app's preferences. A change that cannot be written throws and leaves the cards as they were. */
 class FileCardStore(private val file: Path) : CardStore {
     private var cards: List<LoyaltyCard> = read()
 
