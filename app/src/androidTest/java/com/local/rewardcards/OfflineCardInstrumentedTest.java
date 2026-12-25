@@ -23,6 +23,7 @@ import java.util.Map;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
@@ -134,7 +135,7 @@ public final class OfflineCardInstrumentedTest {
         }
 
         try {
-            ScreenshotBarcodeDecoder.DecodedBarcode decoded = ScreenshotBarcodeDecoder.decode(
+            DecodedBarcode decoded = ScreenshotBarcodeDecoder.decode(
                     context().getContentResolver(),
                     Uri.fromFile(imageFile));
             assertEquals(expected.value(), decoded.value());
@@ -150,7 +151,9 @@ public final class OfflineCardInstrumentedTest {
         PackageInfo packageInfo = manager.getPackageInfo(
                 context().getPackageName(),
                 PackageManager.GET_PERMISSIONS);
-        assertTrue(packageInfo.requestedPermissions == null || packageInfo.requestedPermissions.length == 0);
+        // AndroidX declares this signature permission for the app itself.
+        String own = context().getPackageName() + ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION";
+        assertArrayEquals(new String[] {own}, packageInfo.requestedPermissions);
 
         ApplicationInfo applicationInfo = manager.getApplicationInfo(context().getPackageName(), 0);
         assertEquals(0, applicationInfo.flags & ApplicationInfo.FLAG_ALLOW_BACKUP);

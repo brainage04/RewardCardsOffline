@@ -3,6 +3,7 @@ import java.util.Properties
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.androidx.baseline.profile)
+    alias(libs.plugins.compose.compiler)
 }
 
 // Debug and release builds are signed with this app's own key, so every machine produces the same
@@ -20,7 +21,7 @@ fun signingFile(key: String): File? =
 
 android {
     namespace = "com.local.rewardcards"
-    compileSdk = 36
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
 
     defaultConfig {
         applicationId = "com.local.rewardcards"
@@ -71,6 +72,10 @@ android {
     }
 }
 
+kotlin {
+    jvmToolchain(17)
+}
+
 baselineProfile {
     automaticGenerationDuringBuild = false
     mergeIntoMain = true
@@ -78,9 +83,14 @@ baselineProfile {
 }
 
 dependencies {
-    implementation(libs.zxing.core)
+    implementation(project(":shared"))
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.compose.runtime)
+    implementation(libs.compose.ui)
     implementation(libs.androidx.profileinstaller)
 
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
+    testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
     androidTestImplementation(libs.androidx.test.ext.junit)

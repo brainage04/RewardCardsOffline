@@ -31,4 +31,4 @@ plugins {
 }
 
 rootProject.name = "RewardCardsOffline"
-include(":app", ":baselineprofile")
+include(":shared", ":app", ":desktopApp", ":baselineprofile")

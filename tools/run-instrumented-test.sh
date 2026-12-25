@@ -2,8 +2,8 @@
 # Builds the debug and androidTest APKs, boots a headless emulator and runs one instrumented test
 # class (or "all"). The build finishes before the emulator starts, so both never share memory.
 # Usage: tools/run-instrumented-test.sh TEST_CLASS [API_LEVEL]
-# Needs ANDROID_HOME (or a single /nix/store/*androidsdk) with the matching google_apis x86_64
-# system image, and /dev/kvm.
+# Needs /dev/kvm and ANDROID_HOME (or a single /nix/store/*androidsdk) with the matching google_apis x86_64
+# system image. REWARD_CARDS_EMULATOR_SDK names another SDK for the emulator and its image.
 #
 # Device safety: every adb call goes to a private adb server (ADB_SERVER_PORT) and names this
 # script's own emulator by serial, so a phone or another emulator that is visible on the host's
@@ -25,7 +25,8 @@ SERIAL="emulator-$EMULATOR_PORT"
 
 export ANDROID_HOME="${ANDROID_HOME:-$(ls -d /nix/store/*androidsdk/libexec/android-sdk | head -1)}"
 export ANDROID_SDK_ROOT="$ANDROID_HOME"
-ADB_BIN="$ANDROID_HOME/platform-tools/adb"
+EMULATOR_SDK="${REWARD_CARDS_EMULATOR_SDK:-$ANDROID_HOME}"
+ADB_BIN="$EMULATOR_SDK/platform-tools/adb"
 
 ./gradlew --no-daemon --console=plain "-Dorg.gradle.jvmargs=-Xmx$GRADLE_HEAP" -Dorg.gradle.configuration-cache=false \
   :app:assembleDebug :app:assembleDebugAndroidTest
@@ -57,9 +58,10 @@ cleanup() {
 }
 trap cleanup EXIT
 
-AVDMANAGER="$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/avdmanager | head -1)"
+export ANDROID_HOME="$EMULATOR_SDK" ANDROID_SDK_ROOT="$EMULATOR_SDK"
+AVDMANAGER="$(ls "$EMULATOR_SDK"/cmdline-tools/*/bin/avdmanager | head -1)"
 echo no | "$AVDMANAGER" create avd -n test -k "system-images;android-$API;google_apis;x86_64" -d pixel_6 --force
-"$ANDROID_HOME/emulator/emulator" -avd test -port "$EMULATOR_PORT" -no-window -no-audio -no-boot-anim -no-snapshot \
+"$EMULATOR_SDK/emulator/emulator" -avd test -port "$EMULATOR_PORT" -no-window -no-audio -no-boot-anim -no-snapshot \
   -no-metrics -gpu swiftshader_indirect -accel on -memory "$EMULATOR_MEMORY_MB" -cores "$EMULATOR_CORES" -wipe-data \
   > "$WORK/emulator.log" 2>&1 &
 EMULATOR_PID=$!

@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "com.local.rewardcards.baselineprofile"
-    compileSdk = 36
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
 
     defaultConfig {
         minSdk = 28

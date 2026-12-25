@@ -74,20 +74,27 @@ public final class MemberCodeJourneyTest {
         for (String rejected : new String[] {"12", "123456789"}) {
             openEditor();
             enterCode(rejected);
-            device.findObject(By.res("android", "button1")).click();
+            device.findObject(By.res(PACKAGE_NAME, "card_save")).click();
             assertNotNull("The editor closed on the code " + rejected,
                     device.wait(Until.findObject(By.res(PACKAGE_NAME, "card_code_input")), TIMEOUT_MS));
             assertNull("The code " + rejected + " was saved", preferences.getString(CARD_ID + ".code", null));
-            device.findObject(By.res("android", "button2")).click();
+            device.findObject(By.res(PACKAGE_NAME, "card_cancel")).click();
             assertTrue(device.wait(Until.gone(By.res(PACKAGE_NAME, "card_code_input")), TIMEOUT_MS));
         }
 
         openEditor();
         enterCode("0007");
-        device.findObject(By.res("android", "button1")).click();
+        device.findObject(By.res(PACKAGE_NAME, "card_save")).click();
         assertTrue(device.wait(Until.gone(By.res(PACKAGE_NAME, "card_code_input")), TIMEOUT_MS));
         assertEquals("0007", preferences.getString(CARD_ID + ".code", null));
         assertEquals("GLTO0TEST42", preferences.getString(CARD_ID + ".value", null));
+
+        openEditor();
+        device.wait(Until.findObject(By.res(PACKAGE_NAME, "card_number_input")), TIMEOUT_MS).setText("GLTO0TEST43");
+        device.findObject(By.res(PACKAGE_NAME, "card_save")).click();
+        assertTrue(device.wait(Until.gone(By.res(PACKAGE_NAME, "card_code_input")), TIMEOUT_MS));
+        assertEquals("GLTO0TEST43", preferences.getString(CARD_ID + ".value", null));
+        assertEquals("A new number dropped the member code", "0007", preferences.getString(CARD_ID + ".code", null));
 
         device.wait(Until.findObject(By.text("Open full screen")), TIMEOUT_MS).click();
         assertNotNull("The card did not open on its member code",

@@ -100,7 +100,7 @@ public final class AddCardRegressionTest {
         UiObject2 number = device.wait(Until.findObject(By.res(PACKAGE_NAME, "card_number_input")), TIMEOUT_MS);
         assertNotNull(number);
         number.setText("5550001234");
-        device.wait(Until.findObject(By.res("android", "button1")), TIMEOUT_MS).click();
+        device.wait(Until.findObject(By.res(PACKAGE_NAME, "card_save")), TIMEOUT_MS).click();
         assertTrue("The add-card dialog did not close after saving",
                 device.wait(Until.gone(By.res(PACKAGE_NAME, "card_number_input")), TIMEOUT_MS));
 

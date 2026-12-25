@@ -62,11 +62,4 @@ public final class CardThemeTest {
         assertThrows(IllegalArgumentException.class,
                 () -> new LoyaltyCard("c", "Gelatissimo", 0, "1", BarcodeFormat.CODE_128, "12 34"));
     }
-
-    @Test
-    public void withBarcodeKeepsTheMemberCode() {
-        LoyaltyCard card = new LoyaltyCard("c", "Gelatissimo", 0, "1", BarcodeFormat.CODE_128, "1234");
-
-        assertEquals("1234", card.withBarcode("2", BarcodeFormat.CODE_39).memberCode());
-    }
 }

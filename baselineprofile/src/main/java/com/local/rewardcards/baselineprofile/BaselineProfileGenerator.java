@@ -57,7 +57,7 @@ public final class BaselineProfileGenerator {
                 number.setText("9340000000001");
 
                 UiObject2 save = device.wait(
-                        Until.findObject(By.res("android", "button1")),
+                        Until.findObject(By.res(PACKAGE_NAME, "card_save")),
                         UI_TIMEOUT_MILLIS);
                 assertNotNull(save);
                 save.click();

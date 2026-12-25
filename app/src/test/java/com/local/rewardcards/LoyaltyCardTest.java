@@ -39,18 +39,18 @@ public final class LoyaltyCardTest {
 
     @Test
     public void unsupportedDetectedFormatFallsBackToCode128() {
-        assertEquals(BarcodeFormat.CODE_128, BarcodeRenderer.writableFormat(BarcodeFormat.RSS_14));
-        assertEquals(BarcodeFormat.EAN_13, BarcodeRenderer.writableFormat(BarcodeFormat.EAN_13));
+        assertEquals(BarcodeFormat.CODE_128, Barcodes.writableFormat(BarcodeFormat.RSS_14));
+        assertEquals(BarcodeFormat.EAN_13, Barcodes.writableFormat(BarcodeFormat.EAN_13));
     }
 
     @Test
     public void canEncodeRejectsValuesThatDoNotFitTheChosenFormat() {
-        assertTrue(BarcodeRenderer.canEncode("9340000000008", BarcodeFormat.EAN_13));
-        assertFalse(BarcodeRenderer.canEncode("9340000000001", BarcodeFormat.EAN_13));
-        assertTrue(BarcodeRenderer.canEncode("#ABC1234567?", BarcodeFormat.CODE_128));
-        assertTrue(BarcodeRenderer.canEncode("https://example.com/m/1", BarcodeFormat.QR_CODE));
-        assertFalse(BarcodeRenderer.canEncode("", BarcodeFormat.CODE_128));
-        assertFalse(BarcodeRenderer.canEncode("123", BarcodeFormat.RSS_14));
+        assertTrue(Barcodes.canEncode("9340000000008", BarcodeFormat.EAN_13));
+        assertFalse(Barcodes.canEncode("9340000000001", BarcodeFormat.EAN_13));
+        assertTrue(Barcodes.canEncode("#ABC1234567?", BarcodeFormat.CODE_128));
+        assertTrue(Barcodes.canEncode("https://example.com/m/1", BarcodeFormat.QR_CODE));
+        assertFalse(Barcodes.canEncode("", BarcodeFormat.CODE_128));
+        assertFalse(Barcodes.canEncode("123", BarcodeFormat.RSS_14));
     }
 
     @Test

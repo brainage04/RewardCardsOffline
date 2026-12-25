@@ -21,7 +21,7 @@ import java.util.List;
  * {@code .format} with no list. {@link #migrateFixedSlots()} adopts those slots as cards whose ID
  * is the preset key, so their values and the widgets that point at them stay valid.
  */
-public final class CardRepository {
+public final class CardRepository implements CardStore {
     private static final String PREFERENCES_NAME = "local_reward_cards";
     private static final String CARD_IDS = "card_ids";
     private static final String NAME_SUFFIX = ".name";
@@ -102,6 +102,7 @@ public final class CardRepository {
                 id, name, preferences.getInt(id + COLOR_SUFFIX, DEFAULT_ACCENT), value, format, memberCode);
     }
 
+    @Override
     public List<LoyaltyCard> savedCards() {
         List<String> ids = cardIds();
         List<LoyaltyCard> cards = new ArrayList<>(ids.size());
@@ -114,7 +115,7 @@ public final class CardRepository {
         return Collections.unmodifiableList(cards);
     }
 
-    /** Adds the card at the end of the list, or updates it in place if its ID is already saved. */
+    @Override
     public void save(LoyaltyCard card) {
         List<String> ids = cardIds();
         if (!ids.contains(card.id())) {
@@ -135,6 +136,7 @@ public final class CardRepository {
         RewardCardWidgetProvider.refreshAll(context);
     }
 
+    @Override
     public void delete(String id) {
         List<String> ids = cardIds();
         ids.remove(id);
