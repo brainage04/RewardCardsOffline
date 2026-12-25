@@ -5,10 +5,12 @@ import androidx.compose.ui.text.input.TextFieldValue
 import com.google.zxing.BarcodeFormat
 import com.local.rewardcards.ui.limitInsertion
 import java.awt.image.BufferedImage
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.attribute.PosixFilePermissions
 import javax.imageio.ImageIO
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -34,6 +36,20 @@ class FileCardStoreTest {
         if ("posix" in file.fileSystem.supportedFileAttributeViews()) {
             assertEquals("rw-------", PosixFilePermissions.toString(Files.getPosixFilePermissions(file)))
         }
+    }
+
+    @Test
+    fun aChangeThatCannotBeStoredChangesNothing() {
+        val store = FileCardStore(file)
+        store.save(first)
+        // A folder with something in it cannot be replaced by the new file.
+        Files.delete(file)
+        Files.createDirectories(file.resolve("blocker"))
+
+        assertThrows(IOException::class.java) { store.save(second) }
+        assertThrows(IOException::class.java) { store.delete(first.id) }
+        assertEquals(listOf(first), store.savedCards())
+        assertEquals(listOf("cards.properties"), file.parent.toFile().list()!!.toList())
     }
 
     @Test

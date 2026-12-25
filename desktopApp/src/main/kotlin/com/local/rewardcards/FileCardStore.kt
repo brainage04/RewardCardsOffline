@@ -15,34 +15,31 @@ fun dataFolder(system: String, environment: Map<String, String>, home: Path): Pa
 
 /** The cards of a computer, with the keys the Android app uses in its preferences. */
 class FileCardStore(private val file: Path) : CardStore {
-    private val cards: MutableList<LoyaltyCard> = read()
+    private var cards: List<LoyaltyCard> = read()
 
-    override fun savedCards(): List<LoyaltyCard> = cards.toList()
+    override fun savedCards(): List<LoyaltyCard> = cards
 
     override fun save(card: LoyaltyCard) {
-        val index = cards.indexOfFirst { it.id == card.id }
-        if (index < 0) cards += card else cards[index] = card
-        write()
+        write(if (cards.any { it.id == card.id }) cards.map { if (it.id == card.id) card else it } else cards + card)
     }
 
     override fun delete(id: String) {
-        cards.removeAll { it.id == id }
-        write()
+        write(cards.filterNot { it.id == id })
     }
 
-    private fun read(): MutableList<LoyaltyCard> {
-        if (!Files.exists(file)) return mutableListOf()
+    private fun read(): List<LoyaltyCard> {
+        if (!Files.exists(file)) return emptyList()
         val stored = Properties().apply { Files.newBufferedReader(file).use(::load) }
         fun field(id: String, name: String) = checkNotNull(stored.getProperty("$id.$name")) { "$file has no $id.$name" }
         return stored.getProperty("card_ids").orEmpty().split(",").filter { it.isNotEmpty() }.map { id ->
             LoyaltyCard(id, field(id, "name"), field(id, "color").toInt(), field(id, "value"), BarcodeFormat.valueOf(field(id, "format")), field(id, "code"))
-        }.toMutableList()
+        }
     }
 
-    private fun write() {
+    private fun write(changed: List<LoyaltyCard>) {
         val stored = Properties()
-        stored["card_ids"] = cards.joinToString(",") { it.id }
-        for (card in cards) {
+        stored["card_ids"] = changed.joinToString(",") { it.id }
+        for (card in changed) {
             stored["${card.id}.name"] = card.name
             stored["${card.id}.color"] = card.accentColor.toString()
             stored["${card.id}.value"] = card.value
@@ -56,7 +53,12 @@ class FileCardStore(private val file: Path) : CardStore {
             emptyArray()
         }
         val draft = Files.createTempFile(file.parent, "cards", ".tmp", *ownerOnly)
-        Files.newBufferedWriter(draft).use { stored.store(it, null) }
-        Files.move(draft, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+        try {
+            Files.newBufferedWriter(draft).use { stored.store(it, null) }
+            Files.move(draft, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+        } finally {
+            Files.deleteIfExists(draft)
+        }
+        cards = changed
     }
 }

@@ -2,6 +2,7 @@ package com.local.rewardcards;
 
 import com.google.zxing.BarcodeFormat;
 
+import java.util.List;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
@@ -69,6 +70,24 @@ public final class LoyaltyCardTest {
         for (CardPreset preset : CardPreset.values()) {
             assertTrue(preset.storageKey(), LoyaltyCard.isValidId(preset.storageKey()));
         }
+    }
+
+    @Test
+    public void nonBreakingSpacesOfStoredCardsSurvive() {
+        String name = "\u00a0\u00a0";
+        assertEquals(name, new LoyaltyCard("x", name, 0, "1", BarcodeFormat.CODE_128).name());
+        String code = "\u00a0token\u00a0";
+        assertEquals(code, LoyaltyCard.normalizeManualValue(" " + code + " ", BarcodeFormat.QR_CODE));
+        assertEquals("12\u00a034", LoyaltyCard.normalizeManualValue("12\u00a0 34", BarcodeFormat.CODE_128));
+    }
+
+    @Test
+    public void presetsAreSuggestedByTheirStartOrAWord() {
+        assertEquals(List.of("Everyday Rewards"), CardPreset.Companion.suggestions("everyday r"));
+        assertEquals(List.of("Betty's Burgers"), CardPreset.Companion.suggestions("Betty's B"));
+        assertEquals(List.of("Everyday Rewards"), CardPreset.Companion.suggestions("rew"));
+        assertEquals(List.of(), CardPreset.Companion.suggestions("Flybuys"));
+        assertEquals(List.of(), CardPreset.Companion.suggestions(" "));
     }
 
     @Test

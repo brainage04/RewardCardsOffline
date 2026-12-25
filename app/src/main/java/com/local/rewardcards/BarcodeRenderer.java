@@ -2,7 +2,6 @@ package com.local.rewardcards;
 
 import android.graphics.Bitmap;
 
-/** Draws a card's barcode for the home-screen widget. */
 public final class BarcodeRenderer {
     private BarcodeRenderer() {
     }

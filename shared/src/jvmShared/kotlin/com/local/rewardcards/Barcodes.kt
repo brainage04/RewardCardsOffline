@@ -74,7 +74,7 @@ object Barcodes {
         val width = if (square) side else requestedWidth
         val height = if (square) side else requestedHeight
         encode(card.value, format, width, if (isOneDimensional(format)) 1 else height, hints)?.let { return pixels(it, height) }
-        val fallback = encode(card.value, BarcodeFormat.CODE_128, requestedWidth, 1, hints)
+        val fallback = if (format == BarcodeFormat.CODE_128) null else encode(card.value, BarcodeFormat.CODE_128, requestedWidth, 1, hints)
         return pixels(requireNotNull(fallback) { "This card number cannot be rendered" }, requestedHeight)
     }
 

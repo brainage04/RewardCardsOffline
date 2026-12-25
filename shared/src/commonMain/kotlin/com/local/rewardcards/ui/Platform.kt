@@ -7,7 +7,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 /** Publishes every tag below it as the view resource id that UiAutomator reads. */
 expect fun Modifier.exposeTags(): Modifier
 
-/** True when the user turned system animations off. */
 @Composable
 expect fun rememberReducedMotion(): Boolean
 

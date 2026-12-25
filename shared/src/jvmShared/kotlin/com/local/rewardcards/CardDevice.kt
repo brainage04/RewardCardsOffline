@@ -2,7 +2,6 @@ package com.local.rewardcards
 
 import androidx.compose.runtime.Composable
 
-/** What the screens need from the system they run on. */
 interface CardDevice {
     val storageNote: String
 

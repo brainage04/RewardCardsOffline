@@ -21,7 +21,7 @@ data class LoyaltyCard @JvmOverloads constructor(
     init {
         require(memberCode.isEmpty() || isValidMemberCode(memberCode)) { "Member codes are 1 to $MAX_MEMBER_CODE_LENGTH digits" }
         require(isValidId(id)) { "Card IDs use only a-z, 0-9 and _" }
-        require(name.isNotBlank()) { "Card name must not be empty" }
+        require(trimmed(name).isNotEmpty()) { "Card name must not be empty" }
         require(value.isNotEmpty()) { "Barcode value must not be empty" }
     }
 
@@ -45,12 +45,15 @@ data class LoyaltyCard @JvmOverloads constructor(
         @JvmStatic
         fun newId(): String = "card_" + UUID.randomUUID().toString().replace("-", "")
 
+        /** Java's trim, which stored cards were checked with. Kotlin's also removes non-breaking spaces, which a QR code may hold. */
+        fun trimmed(text: String): String = text.trim { it <= ' ' }
+
         /**
          * Linear barcodes cannot contain whitespace, so any typed spacing is dropped. 2D formats can carry spaces (e.g. a URL or
          * a sentence), so they are only trimmed.
          */
         @JvmStatic
         fun normalizeManualValue(value: String, format: BarcodeFormat): String =
-            if (Barcodes.isOneDimensional(format)) value.filterNot(Char::isWhitespace) else value.trim()
+            if (Barcodes.isOneDimensional(format)) value.filterNot(Character::isWhitespace) else trimmed(value)
     }
 }

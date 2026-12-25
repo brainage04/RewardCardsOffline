@@ -96,13 +96,13 @@ internal fun CardEditor(
     fun validDraft(): CardDraft? {
         val wanted = CardTheme.memberCodeLengthFor(name)
         val typed = code.text.trim()
-        nameError = if (name.isBlank()) "Give the card a name" else null
+        nameError = if (LoyaltyCard.trimmed(name).isEmpty()) "Give the card a name" else null
         codeError = when {
             typed.isEmpty() || (LoyaltyCard.isValidMemberCode(typed) && (wanted == 0 || typed.length == wanted)) -> null
             wanted > 0 -> "Enter the $wanted-digit code"
             else -> "Use 1 to ${LoyaltyCard.MAX_MEMBER_CODE_LENGTH} digits"
         }
-        return if (nameError == null && codeError == null) CardDraft(existing?.id ?: LoyaltyCard.newId(), name.trim(), color, typed) else null
+        return if (nameError == null && codeError == null) CardDraft(existing?.id ?: LoyaltyCard.newId(), LoyaltyCard.trimmed(name), color, typed) else null
     }
 
     fun save() {
@@ -136,7 +136,7 @@ internal fun CardEditor(
                     // Choosing a known brand picks its colour, unless this is an edit of an existing card.
                     if (existing == null && nameField.text != before) CardPreset.fromDisplayName(nameField.text)?.let { color = it.accentColor }
                 }
-                Swatches(color) { color = it }
+                Swatches(existing?.accentColor ?: ACCENT_CHOICES.first(), color) { color = it }
                 Label("Barcode format", 13, LocalRewardColors.current.inkMuted, Modifier.padding(top = 12.dp).id("card_format_label"))
                 FormatField(format) { format = it }
                 Field(
@@ -146,7 +146,7 @@ internal fun CardEditor(
                     error = numberError,
                     keyboard = KeyboardOptions(
                         autoCorrectEnabled = false,
-                        keyboardType = if (Barcodes.isNumeric(format)) KeyboardType.Number else KeyboardType.Ascii,
+                        keyboardType = if (Barcodes.isNumeric(format)) KeyboardType.Number else KeyboardType.Text,
                     ),
                     mono = true,
                 ) { number = limitInsertion(number, it, LoyaltyCard.MAX_VALUE_LENGTH) }
@@ -203,8 +203,7 @@ private fun Field(
 private fun NameField(field: TextFieldValue, error: String?, onChange: (TextFieldValue) -> Unit) {
     val name = field.text
     var suggesting by rememberSaveable { mutableStateOf(false) }
-    val matches = CardPreset.entries.map { it.displayName }
-        .filter { preset -> name.isNotBlank() && preset != name && preset.split(' ').any { it.startsWith(name, ignoreCase = true) } }
+    val matches = CardPreset.suggestions(name)
     Box {
         Field("card_name_input", "Card name, e.g. Flybuys", field, error, KeyboardOptions(capitalization = KeyboardCapitalization.Words)) {
             if (it.text != name) suggesting = true
@@ -222,9 +221,9 @@ private fun NameField(field: TextFieldValue, error: String?, onChange: (TextFiel
 }
 
 @Composable
-private fun Swatches(selected: Int, onSelect: (Int) -> Unit) {
+private fun Swatches(original: Int, selected: Int, onSelect: (Int) -> Unit) {
     val colors = LocalRewardColors.current
-    val palette = if (selected in ACCENT_CHOICES) ACCENT_CHOICES else listOf(selected) + ACCENT_CHOICES
+    val palette = if (original in ACCENT_CHOICES) ACCENT_CHOICES else listOf(original) + ACCENT_CHOICES
     Row(Modifier.padding(top = 10.dp).horizontalScroll(rememberScrollState())) {
         palette.forEachIndexed { index, choice ->
             val chosen = choice == selected

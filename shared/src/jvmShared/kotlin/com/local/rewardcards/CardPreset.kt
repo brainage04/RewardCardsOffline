@@ -1,12 +1,6 @@
 package com.local.rewardcards
 
-/**
- * Brands offered as quick picks when adding a card. A preset only supplies a name and an accent colour. Any number of cards,
- * of any brand, can be saved.
- *
- * The storage keys are also the card IDs of the cards saved by the first versions of the app, which had exactly one fixed
- * slot per preset.
- */
+/** The storage keys are also the IDs of the cards that the first versions of the app saved. */
 enum class CardPreset(
     @get:JvmName("storageKey") val storageKey: String,
     @get:JvmName("displayName") val displayName: String,
@@ -18,6 +12,11 @@ enum class CardPreset(
     GELATISSIMO("gelatissimo", "Gelatissimo", 0xFFE91E63.toInt());
 
     companion object {
+        /** The names that start with what was typed, or have a word that does. */
+        fun suggestions(typed: String): List<String> = if (typed.isBlank()) emptyList() else entries.map { it.displayName }.filter { name ->
+            name != typed && (name.startsWith(typed, ignoreCase = true) || name.split(' ').any { it.startsWith(typed, ignoreCase = true) })
+        }
+
         @JvmStatic
         fun fromDisplayName(name: String): CardPreset? = entries.find { it.displayName.equals(name.trim(), ignoreCase = true) }
     }

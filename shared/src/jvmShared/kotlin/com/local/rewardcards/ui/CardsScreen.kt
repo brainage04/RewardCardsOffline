@@ -18,7 +18,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
@@ -30,11 +32,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -55,6 +59,7 @@ import com.local.rewardcards.DecodedBarcode
 import com.local.rewardcards.LoyaltyCard
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -69,7 +74,7 @@ private val draftSaver = listSaver<CardDraft?, Any>(
     restore = { if (it.isEmpty()) null else CardDraft(it[0] as String, it[1] as String, it[2] as Int, it[3] as String) },
 )
 
-/** [onReady] is called once the first card shows its barcode, or at once without cards. */
+/** [onReady] is called once when everything in view is drawn, barcodes included. */
 @Composable
 fun CardsScreen(store: CardStore, device: CardDevice, onReady: () -> Unit) {
     var cards by remember { mutableStateOf(store.savedCards()) }
@@ -77,16 +82,22 @@ fun CardsScreen(store: CardStore, device: CardDevice, onReady: () -> Unit) {
     var removing by rememberSaveable { mutableStateOf<String?>(null) }
     var explainWidgets by rememberSaveable { mutableStateOf(false) }
     var importError by rememberSaveable { mutableStateOf<String?>(null) }
+    var storageError by rememberSaveable { mutableStateOf<String?>(null) }
     var importing by remember { mutableStateOf(false) }
     // The chooser can outlive this process, so the card it is for is saved.
     var draft by rememberSaveable(stateSaver = draftSaver) { mutableStateOf(null) }
     val scope = rememberCoroutineScope()
 
-    fun save(card: LoyaltyCard) {
-        store.save(card)
+    fun stored(change: () -> Unit): Boolean = try {
+        change()
         cards = store.savedCards()
-        device.tellSaved(card.name)
+        true
+    } catch (error: IOException) {
+        storageError = error.message ?: error.toString()
+        false
     }
+
+    fun save(card: LoyaltyCard): Boolean = stored { store.save(card) }.also { if (it) device.tellSaved(card.name) }
 
     val pickScreenshot = device.rememberScreenshotPicker { read ->
         val target = draft
@@ -105,14 +116,21 @@ fun CardsScreen(store: CardStore, device: CardDevice, onReady: () -> Unit) {
         }
     }
 
-    LaunchedEffect(Unit) { if (cards.isEmpty()) onReady() }
+    val list = rememberLazyListState()
+    val drawn = remember { mutableStateSetOf<String>() }
+    LaunchedEffect(Unit) {
+        snapshotFlow { list.layoutInfo.visibleItemsInfo.let { inView -> inView.isNotEmpty() && inView.all { it.key !is String || it.key in drawn } } }
+            .first { it }
+        onReady()
+    }
 
     Surface(Modifier.fillMaxSize().exposeTags(), color = LocalRewardColors.current.surface) {
         CardList(
             cards = cards,
             storageNote = device.storageNote,
             hasWidgets = device.hasWidgets,
-            onFirstBarcode = onReady,
+            state = list,
+            onBarcode = { drawn += it.id },
             onAdd = { editing = NEW_CARD },
             onOpen = device::openCard,
             onAddWidget = { if (!device.addWidget(it)) explainWidgets = true },
@@ -125,10 +143,7 @@ fun CardsScreen(store: CardStore, device: CardDevice, onReady: () -> Unit) {
         CardEditor(
             existing = cards.find { it.id == id },
             onCancel = { editing = null },
-            onSave = {
-                editing = null
-                save(it)
-            },
+            onSave = { if (save(it)) editing = null },
             onFromScreenshot = {
                 editing = null
                 draft = it
@@ -139,13 +154,13 @@ fun CardsScreen(store: CardStore, device: CardDevice, onReady: () -> Unit) {
     cards.find { it.id == removing }?.let { card ->
         MessageDialog(
             title = "Remove ${card.name}?",
-            message = "The locally stored card number will be deleted. Any widget for this card will stop showing its barcode.",
+            message = "The locally stored card number will be deleted." +
+                if (device.hasWidgets) " Any widget for this card will stop showing its barcode." else "",
             confirm = "Remove",
             onDismiss = { removing = null },
             onConfirm = {
                 removing = null
-                store.delete(card.id)
-                cards = store.savedCards()
+                stored { store.delete(card.id) }
             },
         )
     }
@@ -156,6 +171,7 @@ fun CardsScreen(store: CardStore, device: CardDevice, onReady: () -> Unit) {
             onDismiss = { explainWidgets = false },
         )
     }
+    storageError?.let { MessageDialog(title = "Could not store the change", message = it, onDismiss = { storageError = null }) }
     importError?.let { MessageDialog(title = "Could not import barcode", message = it, onDismiss = { importError = null }) }
     if (importing) {
         AlertDialog(
@@ -191,7 +207,8 @@ private fun CardList(
     cards: List<LoyaltyCard>,
     storageNote: String,
     hasWidgets: Boolean,
-    onFirstBarcode: () -> Unit,
+    state: LazyListState,
+    onBarcode: (LoyaltyCard) -> Unit,
     onAdd: () -> Unit,
     onOpen: (LoyaltyCard) -> Unit,
     onAddWidget: (LoyaltyCard) -> Unit,
@@ -203,6 +220,7 @@ private fun CardList(
     val direction = LocalLayoutDirection.current
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
+        state = state,
         contentPadding = PaddingValues(
             start = insets.calculateStartPadding(direction) + PagePadding,
             top = insets.calculateTopPadding() + 24.dp,
@@ -258,7 +276,7 @@ private fun CardList(
         items(cards, key = { it.id }) { card ->
             CardPanel(
                 card = card,
-                onBarcode = { if (card == cards.first()) onFirstBarcode() },
+                onBarcode = { onBarcode(card) },
                 onOpen = { onOpen(card) },
                 onAddWidget = if (hasWidgets) ({ onAddWidget(card) }) else null,
                 onEdit = { onEdit(card) },
@@ -317,7 +335,6 @@ private fun CardPanel(
     }
 }
 
-/** Renders off the main thread. A number that no format takes shows a text instead. */
 @Composable
 internal fun BarcodeImage(card: LoyaltyCard, width: Int, height: Int, modifier: Modifier, onShown: () -> Unit = {}) {
     var rendered by remember(card, width, height) { mutableStateOf<Result<ImageBitmap>?>(null) }
