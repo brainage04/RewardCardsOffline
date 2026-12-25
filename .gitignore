@@ -1,0 +1,15 @@
+.gradle/
+.idea/
+.kotlin/
+.venv/
+local.properties
+**/build/
+*.iml
+*.apk
+captures/
+.signing/
+.backup/
+.externalNativeBuild/
+.cxx/
+.DS_Store
+emu-out/

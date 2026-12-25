@@ -1,0 +1,20 @@
+<resources>
+    <color name="ink">#171717</color>
+    <color name="ink_body">#1E1E1E</color>
+    <color name="ink_soft">#4B4B4B</color>
+    <color name="ink_muted">#5A5A5A</color>
+    <color name="surface">#F5F3EE</color>
+    <color name="panel">#FFFFFF</color>
+    <color name="button_primary">#232323</color>
+    <color name="on_button_primary">#FFFFFF</color>
+    <color name="button_secondary">#E8E8E8</color>
+    <color name="danger">#911F1F</color>
+    <color name="privacy_fill">#EAF4EB</color>
+    <color name="privacy_stroke">#ADCDB0</color>
+    <color name="privacy_title">#1F5B28</color>
+    <color name="privacy_body">#294A2D</color>
+    <color name="swatch_ring">#FFFFFF</color>
+    <color name="everyday">#C73E13</color>
+    <color name="flybuys">#5A2A82</color>
+    <color name="white">#FFFFFF</color>
+</resources>
