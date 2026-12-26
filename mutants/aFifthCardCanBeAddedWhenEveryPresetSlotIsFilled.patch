@@ -1,13 +1,13 @@
 diff --git a/shared/src/jvmShared/kotlin/com/local/rewardcards/ui/CardEditor.kt b/shared/src/jvmShared/kotlin/com/local/rewardcards/ui/CardEditor.kt
-index a1d21f0..21c04ea 100644
+index 681abd5..010ea7b 100644
 --- a/shared/src/jvmShared/kotlin/com/local/rewardcards/ui/CardEditor.kt
 +++ b/shared/src/jvmShared/kotlin/com/local/rewardcards/ui/CardEditor.kt
-@@ -170,7 +170,7 @@ internal fun CardEditor(
-             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                 TextButton(onClick = { validDraft()?.let(onFromScreenshot) }) { Text("From screenshot") }
-                 TextButton(onClick = onCancel, modifier = Modifier.id("card_cancel")) { Text("Cancel") }
--                TextButton(onClick = ::save, modifier = Modifier.id("card_save")) { Text("Save") }
-+                TextButton(onClick = ::save, modifier = Modifier.id("card_store")) { Text("Save") }
-             }
-         },
-     )
+@@ -178,7 +178,7 @@ internal fun CardEditor(
+                     // Without a minimum of its own the button is 58 dp wide and centres the word away from the fields' edge.
+                     TextButton(
+                         onClick = ::save,
+-                        modifier = Modifier.id("card_save").defaultMinSize(minWidth = 1.dp),
++                        modifier = Modifier.id("card_store").defaultMinSize(minWidth = 1.dp),
+                         contentPadding = PaddingValues(start = ButtonPadding),
+                     ) { Text("Save") }
+                 }
