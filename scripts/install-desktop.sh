@@ -16,7 +16,8 @@ title='Reward Cards Offline'
 id=rewardcards
 categories='Utility;'
 comment='Loyalty card barcodes, stored on this computer'
-# AWT derives WM_CLASS from the main class: com.local.rewardcards.MainKt, with dots as dashes.
+# AWT names the window after the main class, with dots as dashes:
+# https://github.com/openjdk/jdk/blob/jdk-25-ga/src/java.desktop/unix/classes/sun/awt/X11/XToolkit.java#L393-L403
 wm_class=com-local-rewardcards-MainKt
 # Attributes of the pinned nixpkgs whose lib folders the launcher needs.
 lib_attrs=(libglvnd libx11 fontconfig.lib stdenv.cc.cc.lib)

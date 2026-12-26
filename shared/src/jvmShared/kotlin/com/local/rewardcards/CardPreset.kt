@@ -17,6 +17,6 @@ enum class CardPreset(
         }
 
         @JvmStatic
-        fun fromDisplayName(name: String): CardPreset? = entries.find { it.displayName.equals(name.trim(), ignoreCase = true) }
+        fun fromDisplayName(name: String): CardPreset? = entries.find { it.displayName.equals(LoyaltyCard.trimmed(name), ignoreCase = true) }
     }
 }

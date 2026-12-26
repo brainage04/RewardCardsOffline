@@ -81,6 +81,7 @@ class FileCardStoreTest {
         assertEquals("abcd", paste("", 0, "abcdef", 4))
         assertEquals("abcX", paste("abc", 3, "X", 4))
         assertEquals("abcde", limitInsertion(TextFieldValue("abcdef", TextRange(6)), TextFieldValue("abcde", TextRange(5)), 4).text)
+        assertEquals(TextRange(2), limitInsertion(TextFieldValue("abcdef", TextRange(6)), TextFieldValue("abcdef", TextRange(2)), 4).selection)
         for (limit in listOf(LoyaltyCard.MAX_NAME_LENGTH, LoyaltyCard.MAX_VALUE_LENGTH)) {
             val full = "7".repeat(limit)
             assertEquals(full, paste(full, 0, "7", limit))

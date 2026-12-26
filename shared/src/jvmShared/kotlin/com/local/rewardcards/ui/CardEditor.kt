@@ -64,7 +64,7 @@ private const val CHECK_HEIGHT = 150
 /** Shortens what was typed or pasted at the cursor until the text fits, and never the text around it. */
 fun limitInsertion(old: TextFieldValue, new: TextFieldValue, limit: Int): TextFieldValue {
     val excess = new.text.length - limit
-    if (excess <= 0 || new.text.length < old.text.length) return new
+    if (excess <= 0 || new.text.length <= old.text.length) return new
     val end = new.selection.max
     val start = old.selection.min.coerceAtMost(end)
     val fitting = new.text.substring(start, end).dropLast(excess).let { if (it.lastOrNull()?.isHighSurrogate() == true) it.dropLast(1) else it }

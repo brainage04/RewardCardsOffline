@@ -51,8 +51,8 @@ class CardTheme private constructor(
         fun forCard(card: LoyaltyCard): CardTheme {
             val brand = brandFor(card.name)
             if (brand != null) {
-                val name = card.name.trim()
-                val subtitle = if (name.startsWith(brand.wordmark, ignoreCase = true)) name.substring(brand.wordmark.length).trim() else name
+                val name = LoyaltyCard.trimmed(card.name)
+                val subtitle = if (name.startsWith(brand.wordmark, ignoreCase = true)) LoyaltyCard.trimmed(name.substring(brand.wordmark.length)) else name
                 return CardTheme(brand.wordmark, subtitle, brand.header.toInt(), brand.onHeader)
             }
             val accent = card.accentColor or BLACK
