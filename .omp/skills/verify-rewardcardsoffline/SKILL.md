@@ -19,7 +19,7 @@ proof=$(mktemp -d -t rewards-verify.XXXXXXXX)
 echo "proof=$proof"
 drive() {
   setsid --fork --wait nomad-heavy --host "$host" --mem 8G --env ANDROID_HOME="$sdk" --env ANDROID_SDK_ROOT="$sdk" \
-    --lock /tmp/rco-emulator.lock --cleanup --checkout "$PWD" -- bash -ec '
+    --lock /tmp/rco-emulator.lock --checkout "$PWD" -- bash -ec '
       test -w /dev/kvm
       test -e "$ANDROID_HOME/system-images/android-35/google_apis/x86_64/system.img"
       test -z "$(ss -H -ltn "sport = :5039 or sport = :5584 or sport = :5585")"

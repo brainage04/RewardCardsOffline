@@ -369,6 +369,7 @@ internal fun BarcodeImage(card: LoyaltyCard, width: Int, height: Int, modifier: 
     when {
         image != null -> Image(image, "${card.name} barcode", modifier, contentScale = ContentScale.Fit)
         rendered != null -> Box(modifier, contentAlignment = Alignment.Center) { Label("Could not render this number", 14, Color.Black) }
+        else -> Box(modifier)
     }
 }
 

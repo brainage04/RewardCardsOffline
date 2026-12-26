@@ -60,7 +60,7 @@ private const val MAX_BARCODE_HEIGHT_PX = 640
  * shows that code in large digits first and keeps the barcode one tap away. Every other card shows its barcode on the plate.
  */
 @Composable
-fun FullscreenCard(card: LoyaltyCard, hint: String, onClose: () -> Unit) {
+fun FullscreenCard(card: LoyaltyCard, note: String?, closeHint: String, onClose: () -> Unit) {
     val theme = remember(card) { CardTheme.forCard(card) }
     var showBarcode by rememberSaveable(card.id) { mutableStateOf(!card.hasMemberCode()) }
     Column(
@@ -89,8 +89,9 @@ fun FullscreenCard(card: LoyaltyCard, hint: String, onClose: () -> Unit) {
             }
         }
         val wanted = CardTheme.memberCodeLengthFor(card.name)
+        val shown = if (wanted > 0 && !card.hasMemberCode()) "Add your $wanted-digit code with Edit in Reward cards" else note
         Label(
-            if (wanted > 0 && !card.hasMemberCode()) "Add your $wanted-digit code with Edit in Reward cards • tap to close" else hint,
+            listOfNotNull(shown, closeHint).joinToString(" • ").replaceFirstChar(Char::uppercase),
             13,
             Muted,
             Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)).padding(14.dp).id("fullscreen_hint"),

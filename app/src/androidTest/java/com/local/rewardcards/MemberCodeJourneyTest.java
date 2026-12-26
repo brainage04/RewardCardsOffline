@@ -104,7 +104,7 @@ public final class MemberCodeJourneyTest {
         device.findObject(By.text("Show barcode")).click();
         assertNotNull("The barcode is not one tap away",
                 device.wait(Until.findObject(By.text("SCAN AT THE REGISTER")), TIMEOUT_MS));
-        assertTrue(device.hasObject(By.desc("Gelatissimo barcode")));
+        assertTrue(device.wait(Until.hasObject(By.desc("Gelatissimo barcode")), TIMEOUT_MS));
 
         device.findObject(By.text("Show member code")).click();
         assertNotNull(device.wait(Until.findObject(By.text("MEMBER CODE")), TIMEOUT_MS));

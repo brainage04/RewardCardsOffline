@@ -24,7 +24,7 @@ class FullscreenCardActivity : ComponentActivity() {
         )
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         maximizeBrightness()
-        setContent { RewardTheme { FullscreenCard(card, "Maximum brightness • tap to close", onClose = ::finish) } }
+        setContent { RewardTheme { FullscreenCard(card, "Maximum brightness", "tap to close", onClose = ::finish) } }
     }
 
     companion object {

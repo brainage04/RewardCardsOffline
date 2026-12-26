@@ -41,7 +41,7 @@ fun main() {
             RewardTheme {
                 val card = open
                 Box {
-                    if (card == null) CardsScreen(store, device, onReady = {}) else FullscreenCard(card, "Click to close", onClose = { open = null })
+                    if (card == null) CardsScreen(store, device, onReady = {}) else FullscreenCard(card, null, "click to close", onClose = { open = null })
                     SnackbarHost(messages, Modifier.align(Alignment.BottomCenter))
                 }
             }
