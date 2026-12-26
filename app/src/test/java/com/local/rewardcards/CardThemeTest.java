@@ -37,6 +37,15 @@ public final class CardThemeTest {
     }
 
     @Test
+    public void darkAccentGetsWhiteTextAndStaysTheInkOnThePlate() {
+        CardTheme theme = CardTheme.forCard(named("Kingpin", 0xFF1565C0));
+
+        assertFalse(theme.headerIsLight());
+        assertEquals(0xFFFFFFFF, theme.onHeader());
+        assertEquals(0xFF1565C0, theme.plateInk());
+    }
+
+    @Test
     public void lightAccentGetsDarkTextAndDarkInkOnThePlate() {
         CardTheme theme = CardTheme.forCard(named("Kingpin", 0xFFFFEB3B));
 

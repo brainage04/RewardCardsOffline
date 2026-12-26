@@ -101,6 +101,11 @@ set +e
 adb_emulator shell am instrument -w -r "${FILTER[@]}" com.local.rewardcards.test/androidx.test.runner.AndroidJUnitRunner \
   | tee emu-out/instrument.txt
 adb_emulator logcat -d > emu-out/logcat.txt 2>&1
+# Names each failed test the way Gradle does.
+tr -d '\r' < emu-out/instrument.txt | awk '
+  sub(/^INSTRUMENTATION_STATUS: class=/, "") { class = $0; sub(/.*\./, "", class) }
+  sub(/^INSTRUMENTATION_STATUS: test=/, "") { test = $0 }
+  /^INSTRUMENTATION_STATUS_CODE: -[12]/ { print class " > " test " FAILED" }'
 # am instrument exits 0 even when tests fail, so read the verdict from its output.
 if grep -q '^INSTRUMENTATION_CODE: -1' emu-out/instrument.txt && ! grep -q 'INSTRUMENTATION_STATUS_CODE: -[12]' emu-out/instrument.txt; then
   exit 0
