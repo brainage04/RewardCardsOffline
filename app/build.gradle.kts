@@ -80,6 +80,7 @@ baselineProfile {
     automaticGenerationDuringBuild = false
     mergeIntoMain = true
     saveInSrc = true
+    filter { include("com.local.rewardcards.**") }
 }
 
 dependencies {
