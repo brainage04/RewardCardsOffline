@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupProperties
 import com.google.zxing.BarcodeFormat
@@ -57,6 +58,8 @@ private val SwatchSize = 36.dp
 private val SwatchRowHeight = 44.dp
 private const val SWATCH_ROWS = 2
 private val ButtonPadding = 12.dp
+private val ButtonVerticalPadding = 8.dp
+private val ButtonTouchWidth = 48.dp
 
 private val ACCENT_CHOICES = listOf(
     0xFFC73E13, 0xFFE65F50, 0xFFE91E63, 0xFF5A2A82, 0xFF1565C0, 0xFF00796B, 0xFF2E7D32, 0xFFEF6C00, 0xFF6D4C41, 0xFF37474F,
@@ -172,15 +175,15 @@ internal fun CardEditor(
         },
         confirmButton = {
             FlowRow(Modifier.fillMaxWidth()) {
-                TextButton(onClick = { validDraft()?.let(onFromScreenshot) }, contentPadding = PaddingValues(end = ButtonPadding)) { Text("From screenshot") }
+                TextButton(onClick = { validDraft()?.let(onFromScreenshot) }, contentPadding = PaddingValues(0.dp, ButtonVerticalPadding, ButtonPadding, ButtonVerticalPadding)) { Text("From screenshot") }
                 Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) {
                     TextButton(onClick = onCancel, modifier = Modifier.id("card_cancel")) { Text("Cancel") }
-                    // Without a minimum of its own the button is 58 dp wide and centres the word away from the fields' edge.
+                    // Material pads the button to 58 dp, or to 48 dp for touch, and centres the word away from the fields' edge.
                     TextButton(
                         onClick = ::save,
-                        modifier = Modifier.id("card_save").defaultMinSize(minWidth = 1.dp),
-                        contentPadding = PaddingValues(start = ButtonPadding),
-                    ) { Text("Save") }
+                        modifier = Modifier.id("card_save").defaultMinSize(minWidth = ButtonTouchWidth),
+                        contentPadding = PaddingValues(ButtonPadding, ButtonVerticalPadding, 0.dp, ButtonVerticalPadding),
+                    ) { Text("Save", Modifier.defaultMinSize(minWidth = ButtonTouchWidth - ButtonPadding), textAlign = TextAlign.End) }
                 }
             }
         },
