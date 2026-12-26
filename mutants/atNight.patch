@@ -1,0 +1,13 @@
+diff --git a/shared/src/jvmShared/kotlin/com/local/rewardcards/ui/RewardTheme.kt b/shared/src/jvmShared/kotlin/com/local/rewardcards/ui/RewardTheme.kt
+index 4a52c14..7779132 100644
+--- a/shared/src/jvmShared/kotlin/com/local/rewardcards/ui/RewardTheme.kt
++++ b/shared/src/jvmShared/kotlin/com/local/rewardcards/ui/RewardTheme.kt
+@@ -48,7 +48,7 @@ private val LightColors = RewardColors(
+ 
+ private val DarkColors = RewardColors(
+     ink = Color(0xFFF2F0EA),
+-    surface = Color(0xFF141413),
++    surface = Color(0xFF242423),
+     inkBody = Color(0xFFECEAE4),
+     inkSoft = Color(0xFFC4C2BC),
+     inkMuted = Color(0xFFA09E98),

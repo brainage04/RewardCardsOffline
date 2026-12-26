@@ -1,0 +1,13 @@
+diff --git a/shared/src/jvmShared/kotlin/com/local/rewardcards/ui/CardEditor.kt b/shared/src/jvmShared/kotlin/com/local/rewardcards/ui/CardEditor.kt
+index a1d21f0..c99d7ef 100644
+--- a/shared/src/jvmShared/kotlin/com/local/rewardcards/ui/CardEditor.kt
++++ b/shared/src/jvmShared/kotlin/com/local/rewardcards/ui/CardEditor.kt
+@@ -64,7 +64,7 @@ private const val CHECK_HEIGHT = 150
+ /** Shortens what was typed or pasted at the cursor until the text fits, and never the text around it. */
+ fun limitInsertion(old: TextFieldValue, new: TextFieldValue, limit: Int): TextFieldValue {
+     val excess = new.text.length - limit
+-    if (excess <= 0 || new.text.length < old.text.length) return new
++    if (excess <= 0) return new
+     val end = new.selection.max
+     val start = old.selection.min.coerceAtMost(end)
+     val fitting = new.text.substring(start, end).dropLast(excess).let { if (it.lastOrNull()?.isHighSurrogate() == true) it.dropLast(1) else it }

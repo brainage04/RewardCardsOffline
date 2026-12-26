@@ -1,0 +1,13 @@
+diff --git a/shared/src/jvmShared/kotlin/com/local/rewardcards/LoyaltyCard.kt b/shared/src/jvmShared/kotlin/com/local/rewardcards/LoyaltyCard.kt
+index a87ae11..452c876 100644
+--- a/shared/src/jvmShared/kotlin/com/local/rewardcards/LoyaltyCard.kt
++++ b/shared/src/jvmShared/kotlin/com/local/rewardcards/LoyaltyCard.kt
+@@ -46,7 +46,7 @@ data class LoyaltyCard @JvmOverloads constructor(
+         fun newId(): String = "card_" + UUID.randomUUID().toString().replace("-", "")
+ 
+         /** Java's trim, which stored cards were checked with. Kotlin's also removes non-breaking spaces, which a QR code may hold. */
+-        fun trimmed(text: String): String = text.trim { it <= ' ' }
++        fun trimmed(text: String): String = text.trim()
+ 
+         /**
+          * Linear barcodes cannot contain whitespace, so any typed spacing is dropped. 2D formats can carry spaces (e.g. a URL or

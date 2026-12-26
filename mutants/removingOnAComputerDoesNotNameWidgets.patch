@@ -1,0 +1,13 @@
+diff --git a/shared/src/jvmShared/kotlin/com/local/rewardcards/ui/CardsScreen.kt b/shared/src/jvmShared/kotlin/com/local/rewardcards/ui/CardsScreen.kt
+index 4262c53..e2a3ec4 100644
+--- a/shared/src/jvmShared/kotlin/com/local/rewardcards/ui/CardsScreen.kt
++++ b/shared/src/jvmShared/kotlin/com/local/rewardcards/ui/CardsScreen.kt
+@@ -160,7 +160,7 @@ fun CardsScreen(store: CardStore, device: CardDevice, onReady: () -> Unit) {
+         MessageDialog(
+             title = "Remove ${card.name}?",
+             message = "The locally stored card number will be deleted." +
+-                if (device.hasWidgets) " Any widget for this card will stop showing its barcode." else "",
++                if (true) " Any widget for this card will stop showing its barcode." else "",
+             confirm = "Remove",
+             onDismiss = { removing = null },
+             onConfirm = {

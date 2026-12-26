@@ -1,0 +1,13 @@
+diff --git a/shared/src/jvmShared/kotlin/com/local/rewardcards/ui/RewardTheme.kt b/shared/src/jvmShared/kotlin/com/local/rewardcards/ui/RewardTheme.kt
+index 4a52c14..34339fc 100644
+--- a/shared/src/jvmShared/kotlin/com/local/rewardcards/ui/RewardTheme.kt
++++ b/shared/src/jvmShared/kotlin/com/local/rewardcards/ui/RewardTheme.kt
+@@ -69,7 +69,7 @@ val LocalRewardColors = staticCompositionLocalOf { LightColors }
+ @Composable
+ fun RewardTheme(content: @Composable () -> Unit) {
+     val dark = isSystemInDarkTheme()
+-    val colors = if (dark) DarkColors else LightColors
++    val colors = LightColors
+     val scheme = (if (dark) darkColorScheme() else lightColorScheme()).copy(
+         primary = colors.ink,
+         onPrimary = colors.surface,
