@@ -1,0 +1,13 @@
+diff --git a/shared/src/jvmShared/kotlin/com/local/rewardcards/CardTheme.kt b/shared/src/jvmShared/kotlin/com/local/rewardcards/CardTheme.kt
+index e39ce9c..4b1c947 100644
+--- a/shared/src/jvmShared/kotlin/com/local/rewardcards/CardTheme.kt
++++ b/shared/src/jvmShared/kotlin/com/local/rewardcards/CardTheme.kt
+@@ -56,7 +56,7 @@ class CardTheme private constructor(
+                 return CardTheme(brand.wordmark, subtitle, brand.header.toInt(), brand.onHeader)
+             }
+             val accent = card.accentColor or BLACK
+-            return CardTheme(card.name, "", accent, if (luminance(accent) > LUMINANCE_FOR_DARK_TEXT) NEAR_BLACK else WHITE)
++            return CardTheme(card.name, "", accent, if (luminance(accent) > LUMINANCE_FOR_DARK_TEXT) NEAR_BLACK else NEAR_BLACK)
+         }
+ 
+         /** Digits a member code must have for this brand, or 0 when any length up to the maximum is fine. */
