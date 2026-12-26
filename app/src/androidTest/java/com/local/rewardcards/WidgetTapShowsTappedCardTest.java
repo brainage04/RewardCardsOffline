@@ -115,11 +115,11 @@ public final class WidgetTapShowsTappedCardTest {
 
         tap(viewA);
         assertShows(device, cardA, cardB, "first tap on widget A");
-        device.pressHome();
+        goHome(device);
 
         tap(viewB);
         assertShows(device, cardB, cardA, "tap on widget B after A was left open behind Home");
-        device.pressHome();
+        goHome(device);
 
         tap(viewA);
         assertShows(device, cardA, cardB, "tap on widget A again after B was left open behind Home");
@@ -136,7 +136,7 @@ public final class WidgetTapShowsTappedCardTest {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         assertNotNull("The main screen did not open",
                 device.wait(Until.findObject(By.res(PACKAGE_NAME, "add_card")), TIMEOUT_MS));
-        device.pressHome();
+        goHome(device);
 
         tap(viewA);
         assertShows(device, cardA, cardB, "tap on widget A with the main screen behind Home");
@@ -144,6 +144,12 @@ public final class WidgetTapShowsTappedCardTest {
 
         assertTrue("Closing the card returned to the app instead of Home",
                 device.wait(Until.gone(By.pkg(PACKAGE_NAME)), TIMEOUT_MS));
+    }
+
+    /** pressHome can return while the app is still on screen, and the main screen lists both cards. */
+    private static void goHome(UiDevice device) {
+        device.pressHome();
+        assertTrue("Home did not replace the app", device.wait(Until.gone(By.pkg(PACKAGE_NAME)), TIMEOUT_MS));
     }
 
     private void assertShows(UiDevice device, LoyaltyCard expected, LoyaltyCard other, String step) {

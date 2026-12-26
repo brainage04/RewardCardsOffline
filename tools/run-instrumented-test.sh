@@ -20,6 +20,7 @@ EMULATOR_CORES=4
 ADB_WAIT_SECONDS=600
 BOOT_POLLS=300
 BOOT_POLL_SECONDS=2
+BROADCAST_IDLE_SECONDS=300
 GRADLE_HEAP=1g
 SERIAL="emulator-$EMULATOR_PORT"
 
@@ -94,6 +95,12 @@ done
 
 adb_emulator install -r app/build/outputs/apk/debug/app-debug.apk
 adb_emulator install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+# sys.boot_completed is set before apps get BOOT_COMPLETED. Until they have handled it, screens take seconds to open and
+# UiAutomator can miss them.
+if ! timeout "$BROADCAST_IDLE_SECONDS" "$ADB_BIN" -s "$SERIAL" shell am wait-for-broadcast-idle; then
+  echo "$SERIAL was still delivering broadcasts after $BROADCAST_IDLE_SECONDS seconds" >&2
+  exit 1
+fi
 FILTER=()
 if [ "$CLASS" != all ]; then FILTER=(-e class "$CLASS"); fi
 mkdir -p emu-out
