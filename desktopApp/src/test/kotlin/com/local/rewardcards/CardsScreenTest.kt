@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -90,6 +91,19 @@ class CardsScreenTest {
         compose.onNodeWithText("Try again").performClick()
         compose.waitUntil(WAIT_MS) { store.savedCards().isNotEmpty() }
         assertEquals("Kingpin" to "0012345678901", store.savedCards().single().let { it.name to it.value })
+    }
+
+    @Test
+    fun everyColourShowsInTwoRowsAndTheButtonsSitOnBothSides() {
+        show(Store())
+        compose.onNodeWithText("Add card").performClick()
+        waitFor("From screenshot")
+        val colours = compose.onAllNodesWithContentDescription("Colour").fetchSemanticsNodes().map { it.boundsInRoot }
+        assertEquals(listOf(5, 5), colours.groupBy { it.top }.map { it.value.size })
+        val field = compose.onNodeWithText("Card number or code").fetchSemanticsNode().boundsInRoot
+        assertTrue(colours.all { it.left >= field.left && it.right <= field.right })
+        assertEquals(field.left, compose.onNodeWithText("From screenshot", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.left, 1f)
+        assertEquals(field.right, compose.onNodeWithText("Save", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.right, 1f)
     }
 
     @Test

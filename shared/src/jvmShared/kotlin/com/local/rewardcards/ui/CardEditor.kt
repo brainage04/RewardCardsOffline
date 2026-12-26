@@ -3,16 +3,19 @@ package com.local.rewardcards.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,9 +53,10 @@ import com.local.rewardcards.CardPreset
 import com.local.rewardcards.CardTheme
 import com.local.rewardcards.LoyaltyCard
 
-/** The colour swatches are 36 dp circles inside 44 dp touch targets. The circle is flush with the left edge, in line with the labels. */
-private val SwatchTarget = 44.dp
-private val SwatchInset = 4.dp
+private val SwatchSize = 36.dp
+private val SwatchRowHeight = 44.dp
+private const val SWATCH_ROWS = 2
+private val ButtonPadding = 12.dp
 
 private val ACCENT_CHOICES = listOf(
     0xFFC73E13, 0xFFE65F50, 0xFFE91E63, 0xFF5A2A82, 0xFF1565C0, 0xFF00796B, 0xFF2E7D32, 0xFFEF6C00, 0xFF6D4C41, 0xFF37474F,
@@ -167,10 +171,17 @@ internal fun CardEditor(
             }
         },
         confirmButton = {
-            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = { validDraft()?.let(onFromScreenshot) }) { Text("From screenshot") }
-                TextButton(onClick = onCancel, modifier = Modifier.id("card_cancel")) { Text("Cancel") }
-                TextButton(onClick = ::save, modifier = Modifier.id("card_save")) { Text("Save") }
+            FlowRow(Modifier.fillMaxWidth()) {
+                TextButton(onClick = { validDraft()?.let(onFromScreenshot) }, contentPadding = PaddingValues(end = ButtonPadding)) { Text("From screenshot") }
+                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = onCancel, modifier = Modifier.id("card_cancel")) { Text("Cancel") }
+                    // Without a minimum of its own the button is 58 dp wide and centres the word away from the fields' edge.
+                    TextButton(
+                        onClick = ::save,
+                        modifier = Modifier.id("card_save").defaultMinSize(minWidth = 1.dp),
+                        contentPadding = PaddingValues(start = ButtonPadding),
+                    ) { Text("Save") }
+                }
             }
         },
     )
@@ -224,20 +235,26 @@ private fun NameField(field: TextFieldValue, error: String?, onChange: (TextFiel
 private fun Swatches(original: Int, selected: Int, onSelect: (Int) -> Unit) {
     val colors = LocalRewardColors.current
     val palette = if (original in ACCENT_CHOICES) ACCENT_CHOICES else listOf(original) + ACCENT_CHOICES
-    Row(Modifier.padding(top = 10.dp).horizontalScroll(rememberScrollState())) {
-        palette.forEachIndexed { index, choice ->
-            val chosen = choice == selected
-            Box(
-                Modifier.size(SwatchTarget).id("card_swatch_$index").clickable { onSelect(choice) }.semantics {
-                    contentDescription = "Colour"
-                    this.selected = chosen
-                },
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                Box(
-                    Modifier.size(SwatchTarget - SwatchInset * 2).background(Color(choice), CircleShape)
-                        .border(if (chosen) 4.dp else 1.dp, if (chosen) colors.ink else colors.swatchRing, CircleShape),
-                )
+    val perRow = (palette.size + SWATCH_ROWS - 1) / SWATCH_ROWS
+    Column(Modifier.padding(top = 10.dp)) {
+        palette.withIndex().chunked(perRow).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                row.forEach { (index, choice) ->
+                    val chosen = choice == selected
+                    Box(
+                        Modifier.size(SwatchSize, SwatchRowHeight).id("card_swatch_$index").clickable { onSelect(choice) }.semantics {
+                            contentDescription = "Colour"
+                            this.selected = chosen
+                        },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
+                            Modifier.size(SwatchSize).background(Color(choice), CircleShape)
+                                .border(if (chosen) 4.dp else 1.dp, if (chosen) colors.ink else colors.swatchRing, CircleShape),
+                        )
+                    }
+                }
+                repeat(perRow - row.size) { Spacer(Modifier.width(SwatchSize)) }
             }
         }
     }
