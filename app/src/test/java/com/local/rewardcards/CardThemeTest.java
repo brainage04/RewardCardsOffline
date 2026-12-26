@@ -37,6 +37,15 @@ public final class CardThemeTest {
     }
 
     @Test
+    public void darkAccentGetsWhiteTextAndStaysTheInkOnThePlate() {
+        CardTheme theme = CardTheme.forCard(named("Kingpin", 0xFF1565C0));
+
+        assertFalse(theme.headerIsLight());
+        assertEquals(0xFFFFFFFF, theme.onHeader());
+        assertEquals(0xFF1565C0, theme.plateInk());
+    }
+
+    @Test
     public void lightAccentGetsDarkTextAndDarkInkOnThePlate() {
         CardTheme theme = CardTheme.forCard(named("Kingpin", 0xFFFFEB3B));
 
@@ -61,12 +70,5 @@ public final class CardThemeTest {
         assertFalse(LoyaltyCard.isValidMemberCode("123456789"));
         assertThrows(IllegalArgumentException.class,
                 () -> new LoyaltyCard("c", "Gelatissimo", 0, "1", BarcodeFormat.CODE_128, "12 34"));
-    }
-
-    @Test
-    public void withBarcodeKeepsTheMemberCode() {
-        LoyaltyCard card = new LoyaltyCard("c", "Gelatissimo", 0, "1", BarcodeFormat.CODE_128, "1234");
-
-        assertEquals("1234", card.withBarcode("2", BarcodeFormat.CODE_39).memberCode());
     }
 }

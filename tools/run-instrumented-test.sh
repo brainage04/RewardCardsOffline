@@ -2,8 +2,8 @@
 # Builds the debug and androidTest APKs, boots a headless emulator and runs one instrumented test
 # class (or "all"). The build finishes before the emulator starts, so both never share memory.
 # Usage: tools/run-instrumented-test.sh TEST_CLASS [API_LEVEL]
-# Needs ANDROID_HOME (or a single /nix/store/*androidsdk) with the matching google_apis x86_64
-# system image, and /dev/kvm.
+# Needs /dev/kvm and ANDROID_HOME (or a single /nix/store/*androidsdk) with the matching google_apis x86_64
+# system image. REWARD_CARDS_EMULATOR_SDK names another SDK for the emulator and its image.
 #
 # Device safety: every adb call goes to a private adb server (ADB_SERVER_PORT) and names this
 # script's own emulator by serial, so a phone or another emulator that is visible on the host's
@@ -20,12 +20,14 @@ EMULATOR_CORES=4
 ADB_WAIT_SECONDS=600
 BOOT_POLLS=300
 BOOT_POLL_SECONDS=2
+BROADCAST_IDLE_SECONDS=300
 GRADLE_HEAP=1g
 SERIAL="emulator-$EMULATOR_PORT"
 
 export ANDROID_HOME="${ANDROID_HOME:-$(ls -d /nix/store/*androidsdk/libexec/android-sdk | head -1)}"
 export ANDROID_SDK_ROOT="$ANDROID_HOME"
-ADB_BIN="$ANDROID_HOME/platform-tools/adb"
+EMULATOR_SDK="${REWARD_CARDS_EMULATOR_SDK:-$ANDROID_HOME}"
+ADB_BIN="$EMULATOR_SDK/platform-tools/adb"
 
 ./gradlew --no-daemon --console=plain "-Dorg.gradle.jvmargs=-Xmx$GRADLE_HEAP" -Dorg.gradle.configuration-cache=false \
   :app:assembleDebug :app:assembleDebugAndroidTest
@@ -57,9 +59,10 @@ cleanup() {
 }
 trap cleanup EXIT
 
-AVDMANAGER="$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/avdmanager | head -1)"
+export ANDROID_HOME="$EMULATOR_SDK" ANDROID_SDK_ROOT="$EMULATOR_SDK"
+AVDMANAGER="$(ls "$EMULATOR_SDK"/cmdline-tools/*/bin/avdmanager | head -1)"
 echo no | "$AVDMANAGER" create avd -n test -k "system-images;android-$API;google_apis;x86_64" -d pixel_6 --force
-"$ANDROID_HOME/emulator/emulator" -avd test -port "$EMULATOR_PORT" -no-window -no-audio -no-boot-anim -no-snapshot \
+"$EMULATOR_SDK/emulator/emulator" -avd test -port "$EMULATOR_PORT" -no-window -no-audio -no-boot-anim -no-snapshot \
   -no-metrics -gpu swiftshader_indirect -accel on -memory "$EMULATOR_MEMORY_MB" -cores "$EMULATOR_CORES" -wipe-data \
   > "$WORK/emulator.log" 2>&1 &
 EMULATOR_PID=$!
@@ -92,6 +95,12 @@ done
 
 adb_emulator install -r app/build/outputs/apk/debug/app-debug.apk
 adb_emulator install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+# sys.boot_completed is set before apps get BOOT_COMPLETED. Until they have handled it, screens take seconds to open and
+# UiAutomator can miss them.
+if ! timeout "$BROADCAST_IDLE_SECONDS" "$ADB_BIN" -s "$SERIAL" shell am wait-for-broadcast-idle; then
+  echo "$SERIAL was still delivering broadcasts after $BROADCAST_IDLE_SECONDS seconds" >&2
+  exit 1
+fi
 FILTER=()
 if [ "$CLASS" != all ]; then FILTER=(-e class "$CLASS"); fi
 mkdir -p emu-out
@@ -99,6 +108,11 @@ set +e
 adb_emulator shell am instrument -w -r "${FILTER[@]}" com.local.rewardcards.test/androidx.test.runner.AndroidJUnitRunner \
   | tee emu-out/instrument.txt
 adb_emulator logcat -d > emu-out/logcat.txt 2>&1
+# Names each failed test the way Gradle does.
+tr -d '\r' < emu-out/instrument.txt | awk '
+  sub(/^INSTRUMENTATION_STATUS: class=/, "") { class = $0; sub(/.*\./, "", class) }
+  sub(/^INSTRUMENTATION_STATUS: test=/, "") { test = $0 }
+  /^INSTRUMENTATION_STATUS_CODE: -[12]/ { print class " > " test " FAILED" }'
 # am instrument exits 0 even when tests fail, so read the verdict from its output.
 if grep -q '^INSTRUMENTATION_CODE: -1' emu-out/instrument.txt && ! grep -q 'INSTRUMENTATION_STATUS_CODE: -[12]' emu-out/instrument.txt; then
   exit 0

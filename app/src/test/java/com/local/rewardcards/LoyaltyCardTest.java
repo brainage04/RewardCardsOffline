@@ -2,6 +2,7 @@ package com.local.rewardcards;
 
 import com.google.zxing.BarcodeFormat;
 
+import java.util.List;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
@@ -39,18 +40,18 @@ public final class LoyaltyCardTest {
 
     @Test
     public void unsupportedDetectedFormatFallsBackToCode128() {
-        assertEquals(BarcodeFormat.CODE_128, BarcodeRenderer.writableFormat(BarcodeFormat.RSS_14));
-        assertEquals(BarcodeFormat.EAN_13, BarcodeRenderer.writableFormat(BarcodeFormat.EAN_13));
+        assertEquals(BarcodeFormat.CODE_128, Barcodes.writableFormat(BarcodeFormat.RSS_14));
+        assertEquals(BarcodeFormat.EAN_13, Barcodes.writableFormat(BarcodeFormat.EAN_13));
     }
 
     @Test
     public void canEncodeRejectsValuesThatDoNotFitTheChosenFormat() {
-        assertTrue(BarcodeRenderer.canEncode("9340000000008", BarcodeFormat.EAN_13));
-        assertFalse(BarcodeRenderer.canEncode("9340000000001", BarcodeFormat.EAN_13));
-        assertTrue(BarcodeRenderer.canEncode("#ABC1234567?", BarcodeFormat.CODE_128));
-        assertTrue(BarcodeRenderer.canEncode("https://example.com/m/1", BarcodeFormat.QR_CODE));
-        assertFalse(BarcodeRenderer.canEncode("", BarcodeFormat.CODE_128));
-        assertFalse(BarcodeRenderer.canEncode("123", BarcodeFormat.RSS_14));
+        assertTrue(Barcodes.canEncode("9340000000008", BarcodeFormat.EAN_13));
+        assertFalse(Barcodes.canEncode("9340000000001", BarcodeFormat.EAN_13));
+        assertTrue(Barcodes.canEncode("#ABC1234567?", BarcodeFormat.CODE_128));
+        assertTrue(Barcodes.canEncode("https://example.com/m/1", BarcodeFormat.QR_CODE));
+        assertFalse(Barcodes.canEncode("", BarcodeFormat.CODE_128));
+        assertFalse(Barcodes.canEncode("123", BarcodeFormat.RSS_14));
     }
 
     @Test
@@ -69,6 +70,24 @@ public final class LoyaltyCardTest {
         for (CardPreset preset : CardPreset.values()) {
             assertTrue(preset.storageKey(), LoyaltyCard.isValidId(preset.storageKey()));
         }
+    }
+
+    @Test
+    public void nonBreakingSpacesOfStoredCardsSurvive() {
+        String name = "\u00a0\u00a0";
+        assertEquals(name, new LoyaltyCard("x", name, 0, "1", BarcodeFormat.CODE_128).name());
+        String code = "\u00a0token\u00a0";
+        assertEquals(code, LoyaltyCard.normalizeManualValue(" " + code + " ", BarcodeFormat.QR_CODE));
+        assertEquals("12\u00a034", LoyaltyCard.normalizeManualValue("12\u00a0 34", BarcodeFormat.CODE_128));
+    }
+
+    @Test
+    public void presetsAreSuggestedByTheirStartOrAWord() {
+        assertEquals(List.of("Everyday Rewards"), CardPreset.Companion.suggestions("everyday r"));
+        assertEquals(List.of("Betty's Burgers"), CardPreset.Companion.suggestions("Betty's B"));
+        assertEquals(List.of("Everyday Rewards"), CardPreset.Companion.suggestions("rew"));
+        assertEquals(List.of(), CardPreset.Companion.suggestions("Flybuys"));
+        assertEquals(List.of(), CardPreset.Companion.suggestions(" "));
     }
 
     @Test

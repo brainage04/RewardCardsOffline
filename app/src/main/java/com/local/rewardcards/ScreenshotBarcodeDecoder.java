@@ -5,20 +5,10 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.net.Uri;
 
-import com.google.zxing.BarcodeFormat;
-import com.google.zxing.BinaryBitmap;
-import com.google.zxing.DecodeHintType;
-import com.google.zxing.MultiFormatReader;
 import com.google.zxing.NotFoundException;
-import com.google.zxing.RGBLuminanceSource;
-import com.google.zxing.Result;
-import com.google.zxing.common.HybridBinarizer;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.Arrays;
-import java.util.EnumMap;
-import java.util.Map;
 
 public final class ScreenshotBarcodeDecoder {
     private static final int MAX_IMAGE_DIMENSION = 1800;
@@ -38,32 +28,7 @@ public final class ScreenshotBarcodeDecoder {
             int[] pixels = new int[width * height];
             screenshot.getPixels(pixels, 0, width, 0, 0, width, height);
 
-            RGBLuminanceSource source = new RGBLuminanceSource(width, height, pixels);
-            BinaryBitmap binaryBitmap = new BinaryBitmap(new HybridBinarizer(source));
-
-            Map<DecodeHintType, Object> hints = new EnumMap<>(DecodeHintType.class);
-            hints.put(DecodeHintType.TRY_HARDER, Boolean.TRUE);
-            hints.put(DecodeHintType.ALSO_INVERTED, Boolean.TRUE);
-            hints.put(DecodeHintType.CHARACTER_SET, "UTF-8");
-            hints.put(DecodeHintType.POSSIBLE_FORMATS, Arrays.asList(
-                    BarcodeFormat.CODE_128,
-                    BarcodeFormat.CODE_39,
-                    BarcodeFormat.CODE_93,
-                    BarcodeFormat.EAN_13,
-                    BarcodeFormat.EAN_8,
-                    BarcodeFormat.UPC_A,
-                    BarcodeFormat.UPC_E,
-                    BarcodeFormat.ITF,
-                    BarcodeFormat.CODABAR,
-                    BarcodeFormat.QR_CODE,
-                    BarcodeFormat.DATA_MATRIX,
-                    BarcodeFormat.AZTEC,
-                    BarcodeFormat.PDF_417
-            ));
-
-            MultiFormatReader reader = new MultiFormatReader();
-            Result result = reader.decode(binaryBitmap, hints);
-            return new DecodedBarcode(result.getText(), result.getBarcodeFormat());
+            return Barcodes.decode(new Pixels(width, height, pixels));
         } finally {
             screenshot.recycle();
         }
@@ -96,24 +61,6 @@ public final class ScreenshotBarcodeDecoder {
                 throw new IOException("The selected image could not be opened");
             }
             return BitmapFactory.decodeStream(input, null, decoded);
-        }
-    }
-
-    public static final class DecodedBarcode {
-        private final String value;
-        private final BarcodeFormat format;
-
-        private DecodedBarcode(String value, BarcodeFormat format) {
-            this.value = value;
-            this.format = format;
-        }
-
-        public String value() {
-            return value;
-        }
-
-        public BarcodeFormat format() {
-            return format;
         }
     }
 }

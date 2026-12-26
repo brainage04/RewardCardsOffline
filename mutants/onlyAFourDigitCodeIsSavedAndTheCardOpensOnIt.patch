@@ -1,0 +1,13 @@
+diff --git a/shared/src/jvmShared/kotlin/com/local/rewardcards/ui/FullscreenCard.kt b/shared/src/jvmShared/kotlin/com/local/rewardcards/ui/FullscreenCard.kt
+index c32a5f2..e661e27 100644
+--- a/shared/src/jvmShared/kotlin/com/local/rewardcards/ui/FullscreenCard.kt
++++ b/shared/src/jvmShared/kotlin/com/local/rewardcards/ui/FullscreenCard.kt
+@@ -84,7 +84,7 @@ fun FullscreenCard(card: LoyaltyCard, note: String?, closeHint: String, onClose:
+                         modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 52.dp),
+                         border = BorderStroke(2.dp, Color(theme.plateInk())),
+                         corner = 24.dp,
+-                    ) { showBarcode = !showBarcode }
++                    ) { showBarcode = false }
+                 }
+             }
+         }

@@ -1,0 +1,13 @@
+diff --git a/app/src/main/java/com/local/rewardcards/RewardCardWidgetProvider.java b/app/src/main/java/com/local/rewardcards/RewardCardWidgetProvider.java
+index 39a590e..470a0d3 100644
+--- a/app/src/main/java/com/local/rewardcards/RewardCardWidgetProvider.java
++++ b/app/src/main/java/com/local/rewardcards/RewardCardWidgetProvider.java
+@@ -87,7 +87,7 @@ public final class RewardCardWidgetProvider extends AppWidgetProvider {
+         // extras are not part of the intent's identity) and only brings it to the front, so the card from the
+         // earlier tap stays on screen. CLEAR_TASK starts a new instance instead. It also finishes MainActivity
+         // when that is in the same task, so closing the card then returns to Home.
+-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
++        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+         return PendingIntent.getActivity(
+                 context,
+                 appWidgetId,

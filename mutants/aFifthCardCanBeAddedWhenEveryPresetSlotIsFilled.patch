@@ -1,0 +1,13 @@
+diff --git a/shared/src/jvmShared/kotlin/com/local/rewardcards/ui/CardEditor.kt b/shared/src/jvmShared/kotlin/com/local/rewardcards/ui/CardEditor.kt
+index ba4e58f..dba0474 100644
+--- a/shared/src/jvmShared/kotlin/com/local/rewardcards/ui/CardEditor.kt
++++ b/shared/src/jvmShared/kotlin/com/local/rewardcards/ui/CardEditor.kt
+@@ -181,7 +181,7 @@ internal fun CardEditor(
+                     // Material pads the button to 58 dp, or to 48 dp for touch, and centres the word away from the fields' edge.
+                     TextButton(
+                         onClick = ::save,
+-                        modifier = Modifier.id("card_save").defaultMinSize(minWidth = ButtonTouchWidth),
++                        modifier = Modifier.id("card_store").defaultMinSize(minWidth = ButtonTouchWidth),
+                         contentPadding = PaddingValues(ButtonPadding, ButtonVerticalPadding, 0.dp, ButtonVerticalPadding),
+                     ) { Text("Save", Modifier.defaultMinSize(minWidth = ButtonTouchWidth - ButtonPadding), textAlign = TextAlign.End) }
+                 }
