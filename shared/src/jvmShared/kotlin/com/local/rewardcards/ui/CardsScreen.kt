@@ -52,6 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import com.google.zxing.BarcodeFormat
 import com.google.zxing.NotFoundException
 import com.local.rewardcards.Barcodes
 import com.local.rewardcards.CardDevice
@@ -75,6 +76,19 @@ private val draftSaver = listSaver<CardDraft?, Any>(
     restore = { if (it.isEmpty()) null else CardDraft(it[0] as String, it[1] as String, it[2] as Int, it[3] as String) },
 )
 
+private val importedCardSaver = listSaver<LoyaltyCard?, Any>(
+    save = { card -> card?.let { listOf(it.id, it.name, it.accentColor, it.value, it.format.name, it.memberCode) }.orEmpty() },
+    restore = {
+        if (it.isEmpty()) {
+            null
+        } else {
+            LoyaltyCard(
+                it[0] as String, it[1] as String, it[2] as Int, it[3] as String, BarcodeFormat.valueOf(it[4] as String), it[5] as String,
+            )
+        }
+    },
+)
+
 /** [onReady] is called once when everything in view is drawn, barcodes included. */
 @Composable
 fun CardsScreen(store: CardStore, device: CardDevice, onReady: () -> Unit) {
@@ -84,7 +98,7 @@ fun CardsScreen(store: CardStore, device: CardDevice, onReady: () -> Unit) {
     var explainWidgets by rememberSaveable { mutableStateOf(false) }
     var importError by rememberSaveable { mutableStateOf<String?>(null) }
     var storageError by rememberSaveable { mutableStateOf<String?>(null) }
-    var unsavedImport by remember { mutableStateOf<LoyaltyCard?>(null) }
+    var unsavedImport by rememberSaveable(stateSaver = importedCardSaver) { mutableStateOf<LoyaltyCard?>(null) }
     var importing by remember { mutableStateOf(false) }
     // The chooser can outlive this process, so the card it is for is saved.
     var draft by rememberSaveable(stateSaver = draftSaver) { mutableStateOf(null) }

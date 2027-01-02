@@ -1,6 +1,11 @@
 package com.local.rewardcards
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -87,6 +92,42 @@ class CardsScreenTest {
         compose.onNodeWithText("Try again").performClick()
         waitFor("No space left")
 
+        store.full = false
+        compose.onNodeWithText("Try again").performClick()
+        compose.waitUntil(WAIT_MS) { store.savedCards().isNotEmpty() }
+        assertEquals("Kingpin" to "0012345678901", store.savedCards().single().let { it.name to it.value })
+    }
+
+    @Test
+    fun anImportedCardThatCouldNotBeStoredCanBeTriedAgainAfterRecreation() {
+        val store = Store().apply { full = true }
+        val mounted = mutableStateOf(true)
+        var saved: Map<String, List<Any?>> = emptyMap()
+        lateinit var registry: SaveableStateRegistry
+        compose.setContent {
+            RewardTheme {
+                if (mounted.value) {
+                    val current = remember {
+                        SaveableStateRegistry(saved, canBeSaved = { true }).also { registry = it }
+                    }
+                    CompositionLocalProvider(LocalSaveableStateRegistry provides current) {
+                        CardsScreen(store, Device(false), {})
+                    }
+                }
+            }
+        }
+        compose.onNodeWithText("Add card").performClick()
+        waitFor("From screenshot")
+        compose.onNodeWithText("Card name, e.g. Flybuys").performTextInput("Kingpin")
+        compose.onNodeWithText("From screenshot").performClick()
+        waitFor("No space left")
+
+        compose.runOnIdle {
+            saved = registry.performSave()
+            mounted.value = false
+        }
+        compose.runOnIdle { mounted.value = true }
+        waitFor("Try again")
         store.full = false
         compose.onNodeWithText("Try again").performClick()
         compose.waitUntil(WAIT_MS) { store.savedCards().isNotEmpty() }
