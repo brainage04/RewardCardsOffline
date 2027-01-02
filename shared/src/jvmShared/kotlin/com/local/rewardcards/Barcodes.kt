@@ -13,6 +13,7 @@ import com.google.zxing.common.HybridBinarizer
 
 private const val BLACK = 0xFF000000.toInt()
 private const val WHITE = 0xFFFFFFFF.toInt()
+private const val QR_MARGIN = 4
 private const val SQUARE_MARGIN = 2
 private const val LINEAR_MARGIN = 12
 
@@ -69,12 +70,19 @@ object Barcodes {
         require(requestedWidth > 0 && requestedHeight > 0) { "Barcode dimensions must be positive" }
         val format = writableFormat(card.format)
         val square = format in SQUARE_FORMATS
-        val hints = mapOf(EncodeHintType.MARGIN to (if (square) SQUARE_MARGIN else LINEAR_MARGIN), EncodeHintType.CHARACTER_SET to "UTF-8")
+        val margin = when {
+            format == BarcodeFormat.QR_CODE -> QR_MARGIN
+            square -> SQUARE_MARGIN
+            else -> LINEAR_MARGIN
+        }
+        val hints = mapOf(EncodeHintType.MARGIN to margin, EncodeHintType.CHARACTER_SET to "UTF-8")
         val side = minOf(requestedWidth, requestedHeight)
         val width = if (square) side else requestedWidth
         val height = if (square) side else requestedHeight
         encode(card.value, format, width, if (isOneDimensional(format)) 1 else height, hints)?.let { return pixels(it, height) }
-        val fallback = if (format == BarcodeFormat.CODE_128) null else encode(card.value, BarcodeFormat.CODE_128, requestedWidth, 1, hints)
+        val fallback = if (format == BarcodeFormat.CODE_128) null else encode(
+            card.value, BarcodeFormat.CODE_128, requestedWidth, 1, mapOf(EncodeHintType.MARGIN to LINEAR_MARGIN),
+        )
         return pixels(requireNotNull(fallback) { "This card number cannot be rendered" }, requestedHeight)
     }
 
@@ -82,10 +90,10 @@ object Barcodes {
     @JvmStatic
     fun decode(picture: Pixels): DecodedBarcode {
         val source = RGBLuminanceSource(picture.width, picture.height, picture.argb)
+        // No CHARACTER_SET hint: it overrides ZXing's charset detection for 2D payloads written without an ECI segment.
         val hints = mapOf(
             DecodeHintType.TRY_HARDER to true,
             DecodeHintType.ALSO_INVERTED to true,
-            DecodeHintType.CHARACTER_SET to "UTF-8",
             DecodeHintType.POSSIBLE_FORMATS to MANUAL_FORMATS,
         )
         val result = MultiFormatReader().decode(BinaryBitmap(HybridBinarizer(source)), hints)

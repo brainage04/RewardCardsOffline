@@ -3,14 +3,19 @@ package com.local.rewardcards
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import com.google.zxing.BarcodeFormat
+import com.google.zxing.MultiFormatWriter
+import com.google.zxing.common.BitMatrix
 import com.local.rewardcards.ui.limitInsertion
 import java.awt.image.BufferedImage
 import java.io.IOException
+import java.nio.channels.FileChannel
 import java.nio.file.Files
+import java.nio.file.StandardOpenOption
 import java.nio.file.attribute.PosixFilePermissions
 import javax.imageio.ImageIO
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -49,7 +54,46 @@ class FileCardStoreTest {
         assertThrows(IOException::class.java) { store.save(second) }
         assertThrows(IOException::class.java) { store.delete(first.id) }
         assertEquals(listOf(first), store.savedCards())
-        assertEquals(listOf("cards.properties"), file.parent.toFile().list()!!.toList())
+        assertTrue(file.parent.toFile().list()!!.none { it.endsWith(".tmp") })
+    }
+
+    @Test
+    fun differentWindowsDoNotResurrectDeletedCardsOrDropOtherEdits() {
+        val a = FileCardStore(file)
+        val b = FileCardStore(file)
+        a.save(first)
+        b.save(second)
+        assertEquals(listOf(first, second), b.savedCards())
+        a.delete(first.id)
+        val edited = second.copy(name = "Last")
+        b.save(edited)
+        assertEquals(listOf(edited), FileCardStore(file).savedCards())
+    }
+
+    @Test
+    fun aBusyStoreRefusesTheChangeAndAllowsRetry() {
+        val store = FileCardStore(file)
+        store.save(first)
+        FileChannel.open(file.resolveSibling("cards.properties.lock"), StandardOpenOption.WRITE).use { channel ->
+            channel.lock().use {
+                assertThrows(IOException::class.java) { store.save(second) }
+                assertEquals(listOf(first), store.savedCards())
+                assertEquals(listOf(first), FileCardStore(file).savedCards())
+            }
+        }
+        store.save(second)
+        assertEquals(listOf(first, second), FileCardStore(file).savedCards())
+    }
+
+    @Test
+    fun incompleteCardsDoNotHideHealthyOnesOrDisappearOnTheNextSave() {
+        Files.createDirectories(file.parent)
+        Files.writeString(file, "card_ids=bad,ok,ok\nbad.value=0123\nok.name=Good\nok.value=42\nok.color=invalid\n")
+        val store = FileCardStore(file)
+        assertEquals("Good", store.savedCards().single().name)
+        store.save(first)
+        Files.writeString(file, "\nbad.name=Recovered\n", StandardOpenOption.APPEND)
+        assertEquals(listOf("0123", "42", first.value), FileCardStore(file).savedCards().map { it.value })
     }
 
     @Test
@@ -90,6 +134,67 @@ class FileCardStoreTest {
     }
 
     @Test
+    fun cardsWithoutAMemberCodeOrKnownFormatStillLoad() {
+        Files.createDirectories(file.parent)
+        Files.writeString(
+            file,
+            """
+            card_ids=legacy,newer
+            legacy.name=Legacy
+            legacy.color=${0xFF1565C0.toInt()}
+            legacy.value=0012345678901
+            legacy.format=CODE_128
+            newer.name=Newer
+            newer.color=${0xFF2E7D32.toInt()}
+            newer.value=https://example.com/m/1
+            newer.format=NOT_A_FORMAT
+            newer.code=12a4
+            """.trimIndent(),
+        )
+
+        assertEquals(
+            listOf(
+                LoyaltyCard("legacy", "Legacy", 0xFF1565C0.toInt(), "0012345678901", BarcodeFormat.CODE_128),
+                LoyaltyCard("newer", "Newer", 0xFF2E7D32.toInt(), "https://example.com/m/1", BarcodeFormat.CODE_128),
+            ),
+            FileCardStore(file).savedCards(),
+        )
+    }
+
+    @Test
+    fun qrCodesKeepFourModulesOfQuietZone() {
+        val card = first.copy(id = "qr", value = "A", format = BarcodeFormat.QR_CODE)
+        val drawn = Barcodes.render(card, 170, 170)
+
+        var left = drawn.width
+        var right = -1
+        for (y in 0 until drawn.height) {
+            for (x in 0 until drawn.width) {
+                if (drawn.argb[y * drawn.width + x] == 0xFF000000.toInt()) {
+                    left = minOf(left, x)
+                    right = maxOf(right, x)
+                }
+            }
+        }
+        assertTrue(left <= right)
+        // "A" is a version 1 QR code: 21 modules before its quiet zone.
+        val module = (right - left + 1) / 21
+        assertEquals(21 * module, right - left + 1)
+        assertTrue("left quiet zone is ${left / module} modules", left >= 4 * module)
+        assertTrue("right quiet zone is ${(drawn.width - right - 1) / module} modules", drawn.width - right - 1 >= 4 * module)
+    }
+
+    @Test
+    fun qrPayloadsKeepTheirCharactersWithoutAnEciHint() {
+        // ZXing's default QR encoder writes ISO-8859-1 bytes without an ECI segment.
+        val latin1 = MultiFormatWriter().encode("Caf\u00e9", BarcodeFormat.QR_CODE, 200, 200)
+        assertEquals("Caf\u00e9", Barcodes.decode(pixelsOf(latin1)).value)
+
+        val utf8 = first.copy(id = "utf8", value = "Caf\u00e9 \u20ac", format = BarcodeFormat.QR_CODE)
+        assertEquals("Caf\u00e9 \u20ac", Barcodes.decode(Barcodes.render(utf8, 300, 300)).value)
+    }
+
+    @Test
     fun aCardIsReadFromAScreenshot() {
         for (card in listOf(first, second, first.copy(id = "third", value = "MEMBER 42", format = BarcodeFormat.PDF_417))) {
             val barcode = Barcodes.render(card, 700, 220)
@@ -103,5 +208,15 @@ class FileCardStoreTest {
             assertEquals(card.value, decoded.value)
             assertEquals(card.format, decoded.format)
         }
+    }
+
+    private fun pixelsOf(matrix: BitMatrix): Pixels {
+        val argb = IntArray(matrix.width * matrix.height)
+        for (y in 0 until matrix.height) {
+            for (x in 0 until matrix.width) {
+                argb[y * matrix.width + x] = if (matrix.get(x, y)) 0xFF000000.toInt() else 0xFFFFFFFF.toInt()
+            }
+        }
+        return Pixels(matrix.width, matrix.height, argb)
     }
 }

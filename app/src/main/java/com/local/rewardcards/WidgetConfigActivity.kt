@@ -21,7 +21,7 @@ class WidgetConfigActivity : ComponentActivity() {
             finish()
             return
         }
-        val preferred = repository.pendingWidgetCard() ?: repository.widgetCardId(widgetId)
+        val preferred = repository.widgetCardId(widgetId) ?: repository.pendingWidgetCard()
         setContent {
             RewardTheme {
                 WidgetCardChooser(repository.savedCards(), preferred, onOpenApp = ::openApp, onChoose = { choose(widgetId, it) })
